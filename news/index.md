@@ -2,63 +2,68 @@
 
 ## EpiModelHPC 2.10.0
 
-### NEW FEATURES
-
-- Restart pools: a directory of single simulation restart points
-  (`1.rds`, `2.rds`, …) with a `pool_index.csv` can now be passed as
-  `path_to_x` to
-  [`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md),
-  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md),
-  [`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
-  and
-  [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md).
-  Simulation `k` of a scenario (numbered over all its batches) starts
-  from pool element `(k - 1) %% N + 1`, the same for every scenario, so
-  scenarios can be compared simulation by simulation.
-- [`make_restart_pool()`](http://epimodel.github.io/EpiModelHPC/reference/make_restart_pool.md)
-  makes such a pool from the batch files of a previous run, with
-  [`EpiModel::make_restart_point()`](https://epimodel.github.io/EpiModel/reference/make_restart_point.html).
-  Pool element `i` is made from row `i` of `keep_sims`, and a
-  `pool_index.csv` file records the batch, simulation and EpiModel
-  version of each element.
-- [`validate_restart_pool()`](http://epimodel.github.io/EpiModelHPC/reference/validate_restart_pool.md)
-  checks a pool before use: a file for each element of `pool_index.csv`,
-  each a single simulation restart point made with the installed
-  EpiModel major.minor version, all with the same number of time steps.
-  It returns a table of the elements (number of simulations, number of
-  time steps kept).
-- [`netsim_path_wrapper()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_path_wrapper.md)
-  runs one
-  [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
-  call per simulation, from a pool or from a single file, and is now
-  what every batch of
-  [`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md)
-  and
-  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
-  runs. Batches are then merged with
-  [`merge()`](https://rdrr.io/r/base/merge.html). Before running from a
-  pool, it checks from `pool_index.csv` that the elements it uses were
-  made with the installed EpiModel major.minor version.
-- [`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)
-  and
-  [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md)
-  gain the `keep.run`, `keep.cumulative.edgelist` and
-  `keep.attr.history` arguments of `merge.netsim()`.
-
 ### BREAKING CHANGES
 
-- Requires EpiModel 2.7.0: restart points holding a single simulation
+- The scenario and restart pool functions moved to EpiModel (\>= 2.7.1):
+  [`netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
+  [`merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html),
+  [`merge_netsim_scenarios_tibble()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios_tibble.html),
+  [`get_scenarios_batches_infos()`](https://epimodel.github.io/EpiModel/reference/get_scenarios_batches_infos.html)
+  and
+  [`get_scenarios_tibble_infos()`](https://epimodel.github.io/EpiModel/reference/get_scenarios_tibble_infos.html),
+  together with the restart pool functions introduced in this release,
+  [`make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html),
+  [`validate_restart_pool()`](https://epimodel.github.io/EpiModel/reference/validate_restart_pool.html)
+  and
+  [`netsim_path_wrapper()`](https://epimodel.github.io/EpiModel/reference/netsim_path_wrapper.html).
+  EpiModelHPC keeps the `slurmworkflow` step templates, the `swfcalib`
+  helpers, the cluster presets and the HPC doctor. Code calling
+  [`EpiModelHPC::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+  and friends must use `EpiModel::` (or the bare names, since
+  EpiModelHPC depends on EpiModel): there are no re-exports.
+- The internal batch helpers that projects call with `EpiModelHPC:::` in
+  their own step templates moved to EpiModel too, under new names:
+  `netsim_scenarios_setup()` is now
+  [`EpiModel::.scenarios_setup()`](https://epimodel.github.io/EpiModel/reference/dot-scenarios_setup.html),
+  `netsim_run_one_scenario()` is now
+  [`EpiModel::.run_batch()`](https://epimodel.github.io/EpiModel/reference/dot-run_batch.html)
+  and `get_batch_plan()` is now
+  [`EpiModel::.batch_plan()`](https://epimodel.github.io/EpiModel/reference/dot-batch_plan.html).
+  They take the same arguments except `libraries` (removed, see below):
+  passing it gives an “unused argument” error, and the `MoreArgs`
+  returned by
+  [`.scenarios_setup()`](https://epimodel.github.io/EpiModel/reference/dot-scenarios_setup.html)
+  no longer has a `libraries` element (it held `slurmworkflow` and
+  `EpiModelHPC`). Pass the arguments by name: `libraries` sat between
+  `control` and `output_dir` in `netsim_run_one_scenario()`, so an old
+  positional call to
+  [`.run_batch()`](https://epimodel.github.io/EpiModel/reference/dot-run_batch.html)
+  shifts every argument after `control`.
+- Requires EpiModel 2.7.1: restart points holding a single simulation
   (`make_restart_point(sim_num = )`), the `keep.run`,
   `keep.cumulative.edgelist` and `keep.attr.history` arguments of
-  `merge.netsim()`, and merges of batches in sequence.
+  `merge.netsim()`, merges of batches in sequence, and the scenario and
+  restart pool functions above. Until EpiModel 2.7.1 is on CRAN, it is
+  installed from GitHub (`github::EpiModel/EpiModel` in `Remotes`).
 - Each simulation of a batch is now its own
   [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
-  call (one per `future` worker). Restarting from a single file holding
-  several simulations (e.g. a merged restart object) restarts every
-  simulation from the first one; make a pool with
-  [`make_restart_pool()`](http://epimodel.github.io/EpiModelHPC/reference/make_restart_pool.md)
+  call (one per `future` worker), as in
+  [`EpiModel::netsim_path_wrapper()`](https://epimodel.github.io/EpiModel/reference/netsim_path_wrapper.html),
+  which every batch of
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+  and
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
+  runs. Restarting from a single file holding several simulations
+  (e.g. a merged restart object) restarts every simulation from the
+  first one; make a pool with
+  [`EpiModel::make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html)
   instead. Runs from a fitted network model read it once per simulation.
-- The scenario runners reject `control$raw.output = TRUE` at setup.
+- The scenario runners reject `control$raw.output = TRUE` at setup. This
+  includes
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
+  and the `swfcalib` output runners, which set their batches up with
+  [`EpiModel::.scenarios_setup()`](https://epimodel.github.io/EpiModel/reference/dot-scenarios_setup.html).
 - With checkpointing, each simulation checkpoints in
   `<.checkpoint.dir>/sim__<scenario>__<batch>/sim_<k>`.
 - [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md)
@@ -68,28 +73,99 @@
   It previously used the `multisession` default of
   [`EpiModel::netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html),
   whose PSOCK workers can stall at startup and outlive a cancelled job
-  on the HPC. The local
-  [`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md)
-  and
+  on the HPC. `control$future.use.plan <- future::tweak(<your plan>)`
+  still overrides the default.
+- [`netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+  no longer runs each batch in a `callr` subprocess:
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+  runs its batches one after the other in the current R session, and the
+  `future` plan is set in the calling session.
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
+  is unaffected, since each batch already ran in its own Slurm task.
+- [`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
+  runs its batches one after the other in the current R session instead
+  of in a `callr` subprocess, like
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html).
+  The `future` plan is now set in the calling session.
+- The `libraries` argument is removed from
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md),
   [`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
-  keep `multisession`, which also runs in parallel from RStudio and on
-  Windows. `control$future.use.plan <- future::tweak(<your plan>)` still
-  overrides the default.
+  and
+  [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md),
+  as from
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html).
+  It never worked as intended: it attached the packages in the session
+  running the batches, which reached the simulations only through
+  `multicore` forks, never `multisession` workers. Module code written
+  in a script must call package functions with `pkg::`; modules from a
+  package find the functions it imports.
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
+  warns when given `libraries`, and the two `swfcalib` runners give an
+  “unused argument” error.
+- Imports drops `callr`, `fs`, `stringr`, `tidyselect` and
+  `future.apply`, unused once the functions above moved. `fs` moves to
+  Suggests, for the vignette code.
+
+### NEW FEATURES
+
+- Restart pools, now in `EpiModel`: a directory of single simulation
+  restart points (`1.rds`, `2.rds`, …) with a `pool_index.csv` can be
+  passed as `path_to_x` to
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md),
+  [`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
+  and
+  [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md).
+  Simulation `k` of a scenario (numbered over all its batches) starts
+  from pool element `(k - 1) %% N + 1`, the same for every scenario, so
+  scenarios can be compared simulation by simulation.
+- [`EpiModel::make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html)
+  makes such a pool from the batch files of a previous run, with
+  [`EpiModel::make_restart_point()`](https://epimodel.github.io/EpiModel/reference/make_restart_point.html).
+  Pool element `i` is made from row `i` of `keep_sims`, and a
+  `pool_index.csv` file records the batch, simulation and EpiModel
+  version of each element.
+- [`EpiModel::validate_restart_pool()`](https://epimodel.github.io/EpiModel/reference/validate_restart_pool.html)
+  checks a pool before use: a file for each element of `pool_index.csv`,
+  each a single simulation restart point made with the installed
+  EpiModel major.minor version, all with the same number of time steps.
+  It returns a table of the elements (number of simulations, number of
+  time steps kept).
+- [`EpiModel::netsim_path_wrapper()`](https://epimodel.github.io/EpiModel/reference/netsim_path_wrapper.html)
+  runs one
+  [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
+  call per simulation, from a pool or from a single file, and is what
+  every batch of
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
+  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
+  and the `swfcalib` output runners runs. Batches are then merged with
+  [`merge()`](https://rdrr.io/r/base/merge.html). Before running from a
+  pool, it checks from `pool_index.csv` that the elements it uses were
+  made with the installed EpiModel major.minor version.
+- [`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
+  and
+  [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md)
+  gain the `keep.run`, `keep.cumulative.edgelist` and
+  `keep.attr.history` arguments of `merge.netsim()`.
 
 ### BUG FIXES
 
-- [`get_scenarios_batches_infos()`](http://epimodel.github.io/EpiModelHPC/reference/get_scenarios_batches_infos.md)
+- [`EpiModel::get_scenarios_batches_infos()`](https://epimodel.github.io/EpiModel/reference/get_scenarios_batches_infos.html)
   sorts the batch files by scenario, then batch number. They were listed
   in alphabetical order of their file names (batch `10` before batch
   `2`), so
-  [`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)
+  [`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
   merged the batches of a scenario with 10 or more batches out of order,
   and simulation `k` of the merged object was not simulation `k` of the
   scenario.
+  [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md)
+  and
+  [`step_tmpl_merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios_tibble.md)
+  call the fixed function.
 - [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md)
   passed `keep.diss.stats` and `param.error` in swapped order to its
   inner function, and swapped them back when calling
-  [`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md).
+  [`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html).
   Arguments are now passed by name.
 
 ## EpiModelHPC 2.9.3
@@ -283,9 +359,9 @@
     `.checkpoint.dir` and `.checkpoint.steps` in
     [`control.net()`](https://epimodel.github.io/EpiModel/reference/control.net.html).
   - `savesim()`, `merge_simfiles()`, `process_simfiles()`: use
-    [`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)
+    [`merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
     or
-    [`merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios_tibble.md).
+    [`merge_netsim_scenarios_tibble()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios_tibble.html).
   - `sbatch_master()`: use the `slurmworkflow` step templates,
     [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
     and friends.

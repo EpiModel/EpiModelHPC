@@ -14,8 +14,7 @@ netsim_swfcalib_output_setup(
   calib_object,
   n_rep,
   n_cores,
-  output_dir,
-  libraries
+  output_dir
 )
 ```
 
@@ -25,8 +24,9 @@ netsim_swfcalib_output_setup(
 
   Path to a fitted network model or a restart point saved with `saveRDS`
   (See the `x` argument to the
-  [`EpiModel::netsim`](https://epimodel.github.io/EpiModel/reference/netsim.html)
-  function), or to a restart pool directory (see `make_restart_pool`).
+  [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
+  function), or to a restart pool directory (see
+  [`make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html)).
 
 - param:
 
@@ -70,8 +70,3 @@ netsim_swfcalib_output_setup(
 - output_dir:
 
   The folder where the simulation files are to be stored.
-
-- libraries:
-
-  A character vector containing the name of the libraries required for
-  the model to run. (e.g. EpiModelHIV or EpiModelCOVID)

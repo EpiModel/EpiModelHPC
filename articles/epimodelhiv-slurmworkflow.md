@@ -428,7 +428,7 @@ handles the restart.
 
 [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
 takes the same arguments as
-[`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md),
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
 which runs the same thing locally:
 
 - `path_to_restart`, `param`, `init` and `control`: the inputs to

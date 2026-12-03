@@ -5,11 +5,12 @@
 EpiModelHPC is an R package that extends the core
 [EpiModel](https://github.com/EpiModel/EpiModel) package for running
 stochastic network epidemic models on high-performance computing (HPC)
-systems. It provides scenario batching, merging of simulation output,
-cluster presets, and step templates for
+systems. It provides step templates for
 [slurmworkflow](https://github.com/EpiModel/slurmworkflow), which
-handles Slurm-based job scheduling. Parallelism and checkpointing come
-from EpiModel itself (`ncores`, `.checkpoint.dir` and
+handles Slurm-based job scheduling, plus `swfcalib` helpers, cluster
+presets and HPC tooling. Scenario batching, merging of simulation output
+and restart pools live in EpiModel itself (\>= 2.7.1). Parallelism and
+checkpointing come from EpiModel (`ncores`, `.checkpoint.dir` and
 `.checkpoint.steps` in `control.net()`).
 
 ## Package Structure
@@ -21,31 +22,29 @@ from EpiModel itself (`ncores`, `.checkpoint.dir` and
 
 ## Key Dependencies
 
-- **EpiModel** (\>= 2.5.0) - core epidemic modeling framework
+- **EpiModel** (\>= 2.7.1) - core epidemic modeling framework; provides
+  scenario batching, merging and restart pools
 - **slurmworkflow** - Slurm workflow management (GitHub:
   EpiModel/slurmworkflow)
 - **swfcalib** - calibration framework (GitHub: EpiModel/swfcalib)
-- **future / future.apply** - scenario-level parallelization
+- **future** - batch-level parallelization
 
 ## Key Functions
 
-- [`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md)
+- [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md) -
+  scenario-based simulation step (HPC); local equivalent
+  [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+- [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md)
   /
-  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md) -
-  scenario-based simulation (local / HPC)
-- [`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)
+  [`step_tmpl_merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios_tibble.md) -
+  merge step; local equivalents
+  [`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
   /
-  [`step_tmpl_merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_merge_netsim_scenarios.md) -
-  merge batch results
-- [`merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios_tibble.md) -
-  convert results to tibble
-- [`make_restart_pool()`](http://epimodel.github.io/EpiModelHPC/reference/make_restart_pool.md)
+  [`EpiModel::merge_netsim_scenarios_tibble()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios_tibble.html)
+- [`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
   /
-  [`validate_restart_pool()`](http://epimodel.github.io/EpiModelHPC/reference/validate_restart_pool.md)
-  /
-  [`netsim_path_wrapper()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_path_wrapper.md) -
-  restart pools (directories of single-sim restart points) used as
-  `path_to_x`
+  [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md) -
+  simulation with `swfcalib` calibration results (local / HPC)
 - [`swf_configs_hyak()`](http://epimodel.github.io/EpiModelHPC/reference/swf_configs_hyak.md)
   /
   [`swf_configs_rsph()`](http://epimodel.github.io/EpiModelHPC/reference/swf_configs_rsph.md) -
@@ -59,6 +58,15 @@ from EpiModel itself (`ncores`, `.checkpoint.dir` and
   [`add_doctor_teardown_step()`](http://epimodel.github.io/EpiModelHPC/reference/doctor_watch_steps.md) -
   workflow monitoring helpers
 
+## Moved to EpiModel (2.10.0)
+
+`netsim_scenarios()`, `merge_netsim_scenarios()`,
+`merge_netsim_scenarios_tibble()`, `get_scenarios_batches_infos()`,
+`get_scenarios_tibble_infos()`, `make_restart_pool()`,
+`validate_restart_pool()` and `netsim_path_wrapper()` now live in
+EpiModel (\>= 2.7.1). Do not re-export them: they are called as
+`EpiModel::` (or bare, since EpiModelHPC depends on EpiModel).
+
 ## Removed in 2.8.0
 
 The pre-`slurmworkflow` HPC path is gone, so do not suggest these
@@ -68,9 +76,9 @@ with `ncores` in `control.net()`), `check_cp()`, `initialize_cp()`,
 `save_cpdata()` (use EpiModel’s `.checkpoint.dir` and
 `.checkpoint.steps`), `savesim()`, `merge_simfiles()`,
 `process_simfiles()` (use
-[`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)
+[`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
 or
-[`merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios_tibble.md)),
+[`EpiModel::merge_netsim_scenarios_tibble()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios_tibble.html)),
 `sbatch_master()` (use the slurmworkflow step templates), and
 `pull_env_vars()` (handled by slurmworkflow). See NEWS.md.
 

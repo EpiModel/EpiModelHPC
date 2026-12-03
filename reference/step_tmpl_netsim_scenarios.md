@@ -1,13 +1,16 @@
 # Step template to run EpiModel network simulations with scenarios
 
-This step template is similar to `netsim_scenarios` but for the HPC. It
-uses
+This step template is similar to
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+but for the HPC. It uses
 [`slurmworkflow::step_tmpl_map`](https://epimodel.github.io/slurmworkflow/reference/step_tmpl_map.html)
 internally and should be used as any `slurmworkflow` step. For details,
-see `netsim_scenarios` documentation. The simulations of a batch are run
-in parallel, one `netsim` call per simulation (see
-`netsim_path_wrapper`), by default with
-`future::plan("multicore", workers = n_cores)`. Using
+see the
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+documentation. The simulations of a batch are run in parallel, one
+`netsim` call per simulation (see
+[`EpiModel::netsim_path_wrapper()`](https://epimodel.github.io/EpiModel/reference/netsim_path_wrapper.html)),
+by default with `future::plan("multicore", workers = n_cores)`. Using
 `control$future.use.plan <- future::tweak(<your plan>)` will bypass this
 setting.
 
@@ -23,7 +26,6 @@ step_tmpl_netsim_scenarios(
   n_rep,
   n_cores,
   output_dir,
-  libraries = NULL,
   setup_lines = NULL,
   max_array_size = NULL,
   ...
@@ -36,8 +38,9 @@ step_tmpl_netsim_scenarios(
 
   Path to a fitted network model or a restart point saved with `saveRDS`
   (See the `x` argument to the
-  [`EpiModel::netsim`](https://epimodel.github.io/EpiModel/reference/netsim.html)
-  function), or to a restart pool directory (see `make_restart_pool`).
+  [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
+  function), or to a restart pool directory (see
+  [`make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html)).
 
 - param:
 
@@ -69,7 +72,7 @@ step_tmpl_netsim_scenarios(
 - scenarios_list:
 
   A list of scenarios to be run. Produced by the
-  [`EpiModel::create_scenario_list`](https://epimodel.github.io/EpiModel/reference/create_scenario_list.html)
+  [`create_scenario_list()`](https://epimodel.github.io/EpiModel/reference/create_scenario_list.html)
   function
 
 - n_rep:
@@ -83,11 +86,6 @@ step_tmpl_netsim_scenarios(
 - output_dir:
 
   The folder where the simulation files are to be stored.
-
-- libraries:
-
-  A character vector containing the name of the libraries required for
-  the model to run. (e.g. EpiModelHIV or EpiModelCOVID)
 
 - setup_lines:
 
@@ -116,8 +114,7 @@ a template function to be used by `add_workflow_step`
 
 This function takes care of editing `.checkpoint.dir` to create unique
 sub directories for each scenario, batch and simulation:
-"\<.checkpoint.dir\>/sim\_\_\_\_\<batch_num\>/sim\_". The
-[`EpiModel::control.net`](https://epimodel.github.io/EpiModel/reference/control.net.html)
+"\<.checkpoint.dir\>/sim\_\_\_\_\<batch_num\>/sim\_". The `control.net`
 way of setting up checkpoints can be used transparently. Unless
 `.checkpoint.keep` is `TRUE`, the batch directory is removed once the
 batch file is saved.

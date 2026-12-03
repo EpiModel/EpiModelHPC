@@ -12,7 +12,6 @@ netsim_run_swfcalib_scenario(
   param,
   init,
   control,
-  libraries,
   output_dir,
   n_batch,
   n_rep,
@@ -35,8 +34,9 @@ netsim_run_swfcalib_scenario(
 
   Path to a fitted network model or a restart point saved with `saveRDS`
   (See the `x` argument to the
-  [`EpiModel::netsim`](https://epimodel.github.io/EpiModel/reference/netsim.html)
-  function), or to a restart pool directory (see `make_restart_pool`).
+  [`netsim()`](https://epimodel.github.io/EpiModel/reference/netsim.html)
+  function), or to a restart pool directory (see
+  [`make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html)).
 
 - param:
 
@@ -64,11 +64,6 @@ netsim_run_swfcalib_scenario(
   simulations), `tergmLite` (lightweight mode for performance), and
   `resimulate.network` (required for models with vital dynamics). For
   extended models, custom module functions are also passed here.
-
-- libraries:
-
-  A character vector containing the name of the libraries required for
-  the model to run. (e.g. EpiModelHIV or EpiModelCOVID)
 
 - output_dir:
 

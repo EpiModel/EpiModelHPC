@@ -29,7 +29,8 @@ become too computationally intensive for a single workstation:
 - **Scenario Batching**: Runs multiple parameter scenarios (defined via
   [`EpiModel::create_scenario_list`](https://epimodel.github.io/EpiModel/reference/create_scenario_list.html))
   in batched parallel jobs, with deterministic file naming for
-  downstream merging.
+  downstream merging. The scenario machinery itself lives in EpiModel;
+  EpiModelHPC provides the Slurm step templates that drive it.
 - **Result Merging**: Merges outputs from distributed batch jobs back
   into single simulation objects or tidy data frames for analysis.
 
@@ -59,17 +60,21 @@ tasks:
 | [`step_tmpl_netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_swfcalib_output.md) | Run simulations using calibrated parameters from [swfcalib](https://github.com/EpiModel/swfcalib) |
 | [`step_tmpl_renv_restore()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_renv_restore.md) | Ensure the HPC project environment is up to date via `renv` |
 
-Each step template has a corresponding standalone function (e.g.,
-[`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md))
-that runs the same logic locally for testing before submitting to the
-cluster.
+Each step template has a local equivalent that runs the same logic in
+your own session for testing before submitting to the cluster: the
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
+and
+[`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html)
+functions for the scenario steps, and
+[`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)
+for the calibration step.
 
 A typical applied workflow looks like:
 
 1.  **Estimate networks** locally with
     [`EpiModel::netest`](https://epimodel.github.io/EpiModel/reference/netest.html).
 2.  **Test simulations** locally with
-    [`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md)
+    [`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
     on a small number of replicates.
 3.  **Define a slurmworkflow** using
     [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
@@ -102,28 +107,31 @@ repositories.
 
 ## Key Functions
 
-### Simulation
+### Simulation and Merging
 
-- **[`netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_scenarios.md)**
-  – Run multiple scenarios locally with batched parallelization. Mirrors
-  [`step_tmpl_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/step_tmpl_netsim_scenarios.md)
-  for local testing.
-- **[`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)**
-  – Run scenarios built from the result of an `swfcalib` calibration.
+The scenario runner, the merge functions and the restart pool functions
+live in EpiModel (\>= 2.7.1):
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html),
+[`EpiModel::merge_netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios.html),
+[`EpiModel::merge_netsim_scenarios_tibble()`](https://epimodel.github.io/EpiModel/reference/merge_netsim_scenarios_tibble.html),
+[`EpiModel::get_scenarios_batches_infos()`](https://epimodel.github.io/EpiModel/reference/get_scenarios_batches_infos.html)
+and
+[`EpiModel::get_scenarios_tibble_infos()`](https://epimodel.github.io/EpiModel/reference/get_scenarios_tibble_infos.html),
+plus
+[`EpiModel::make_restart_pool()`](https://epimodel.github.io/EpiModel/reference/make_restart_pool.html),
+[`EpiModel::validate_restart_pool()`](https://epimodel.github.io/EpiModel/reference/validate_restart_pool.html)
+and
+[`EpiModel::netsim_path_wrapper()`](https://epimodel.github.io/EpiModel/reference/netsim_path_wrapper.html)
+for restart pools (directories of single-simulation restart points
+passed as `path_to_x`).
 
-### File Management
-
-- **[`merge_netsim_scenarios()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios.md)**
-  – Merge per-batch simulation files into one `netsim` object per
-  scenario.
-- **[`merge_netsim_scenarios_tibble()`](http://epimodel.github.io/EpiModelHPC/reference/merge_netsim_scenarios_tibble.md)**
-  – Convert scenario results to a single tidy tibble per scenario with
-  configurable column selection and time-step truncation.
-- **[`get_scenarios_batches_infos()`](http://epimodel.github.io/EpiModelHPC/reference/get_scenarios_batches_infos.md)**
-  /
-  **[`get_scenarios_tibble_infos()`](http://epimodel.github.io/EpiModelHPC/reference/get_scenarios_tibble_infos.md)**
-  – Inspect output directories to list available simulation files and
-  their associated scenarios.
+EpiModelHPC provides the `slurmworkflow` step templates listed above
+and: -
+**[`netsim_swfcalib_output()`](http://epimodel.github.io/EpiModelHPC/reference/netsim_swfcalib_output.md)**
+– Run scenarios built from the result of an `swfcalib` calibration
+locally. -
+**[`swfcalib_proposal_to_scenario()`](http://epimodel.github.io/EpiModelHPC/reference/swfcalib_proposal_to_scenario.md)**
+– Convert an `swfcalib` proposal into an EpiModel scenario.
 
 ### HPC Configuration
 
@@ -150,9 +158,10 @@ repositories.
 
 While developed for Linux-based HPC clusters running the
 [Slurm](https://slurm.schedmd.com/) workload manager, the local scenario
-functions work on any system with multiple cores, including macOS and
-Windows workstations. The slurmworkflow integration, the step templates,
-and the HPC doctor tooling are specific to Slurm-managed clusters.
+functions in EpiModel work on any system with multiple cores, including
+macOS and Windows workstations. The slurmworkflow integration, the step
+templates, and the HPC doctor tooling are specific to Slurm-managed
+clusters.
 
 ## Resources
 

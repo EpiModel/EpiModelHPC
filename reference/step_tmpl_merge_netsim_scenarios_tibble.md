@@ -1,7 +1,8 @@
-# Step Template to Create a Single Sim File per Scenarios Using the Files From `netsim_scenarios`
+# Step Template to Create a Single Sim File per Scenarios Using the Files From `EpiModel::netsim_scenarios()`
 
 Step Template to Create a Single Sim File per Scenarios Using the Files
-From `netsim_scenarios`
+From
+[`EpiModel::netsim_scenarios()`](https://epimodel.github.io/EpiModel/reference/netsim_scenarios.html)
 
 ## Usage
 
