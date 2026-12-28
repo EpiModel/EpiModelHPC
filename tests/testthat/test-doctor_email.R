@@ -44,7 +44,7 @@ test_that("an exhausted task is emailed once, straight to the mail server", {
   expect_match(readLines(file.path(dir, "curl_args")),
                "smtp://emory-edu.mail.protection.outlook.com:25/", fixed = TRUE)
   msg <- readLines(file.path(dir, "message"))
-  expect_true("Subject: deploy doctor: 50_3 exhausted its restarts\r" %in% msg)
+  expect_true("Subject: deploy doctor: 50_3 exhausted its restarts" %in% msg)
   expect_match(msg, "^task 50_3 exhausted 3 restarts and is still hung on node1", all = FALSE)
 
   unlink(file.path(dir, "message"))
