@@ -87,6 +87,39 @@ to_min() {
   echo $(( 10#${d:-0}*1440 + 10#${h:-0}*60 + 10#${m:-0} ))
 }
 
+# Email MAIL_TO; the body comes from stdin. A compute node may have no `mail`
+# command and no mail service running, so the message goes straight to the mail
+# server of the address's domain. The default is where Microsoft 365 receives
+# mail for a domain (emory.edu: emory-edu.mail.protection.outlook.com); set
+# SMTP_HOST for another server. `mail` is only the fallback, since it reports
+# success for a message that then sits in the queue of a stopped mail service.
+send_alert() {  # subject
+  local body domain host err="no single full address in MAIL_TO"
+  body=$(cat)
+  case "$MAIL_TO" in
+    *[[:space:],]* | *@*@*) ;;
+    ?*@?*)
+      domain=${MAIL_TO##*@}
+      host=${SMTP_HOST:-${domain//./-}.mail.protection.outlook.com}
+      if err=$(printf '%s\n' "From: deploy doctor <$USER@$domain>" "To: $MAIL_TO" \
+          "Subject: $1" "Date: $(date '+%a, %d %b %Y %H:%M:%S %z')" \
+          "Message-ID: <doctor.${SLURM_JOB_ID:-manual}.$(date +%s).$$.$RANDOM@$domain>" \
+          "Content-Type: text/plain; charset=utf-8" "" "$body" \
+        | awk '{ printf "%s\r\n", $0 }' \
+        | curl -sS --connect-timeout 30 --max-time 120 --ssl-reqd \
+          "smtp://$host:25/$(hostname)" --mail-from "$USER@$domain" \
+          --mail-rcpt "$MAIL_TO" --upload-file - 2>&1); then
+        echo "     emailed $MAIL_TO"
+        return
+      fi ;;
+  esac
+  if command -v mail >/dev/null 2>&1 && mail -s "$1" "$MAIL_TO" <<< "$body" 2>/dev/null; then
+    echo "     handed the email to the local mail command (direct send: $err)"
+  else
+    echo "     !! email to $MAIL_TO NOT sent: $err"
+  fi
+}
+
 # One squeue pass yields both the nodes to probe and the tasks we may judge.
 # PATTERN has to scope BOTH. It selects the nodes, but a node hosting one of our
 # tasks routinely hosts another project's as well, and `probe_node_cpu.sh`
@@ -369,10 +402,10 @@ for s in $suspects; do
       echo "exhausted $tid" >> "$STATE_FILE" 2>/dev/null || true
       echo "     !! EXHAUSTED $tid: $kind on $node after $restarts restarts (MAX_RESTARTS=$MAX_RESTARTS); no longer intervening, it will hold its slot until walltime"
       exhausted=$((exhausted+1))
-      if [ -n "${MAIL_TO:-}" ] && command -v mail >/dev/null 2>&1; then
+      if [ -n "${MAIL_TO:-}" ]; then
         printf 'task %s exhausted %s restarts and is still %s on %s.\nThe doctor has stopped intervening; the task will hold its slot until walltime.\nDoctor job: %s\nCampaign pattern: /%s/\n' \
           "$tid" "$restarts" "$kind" "$node" "${SLURM_JOB_ID:-manual}" "$PATTERN" \
-          | mail -s "deploy doctor: $tid exhausted its restarts" "$MAIL_TO" 2>/dev/null || true
+          | send_alert "deploy doctor: $tid exhausted its restarts"
       fi
     fi
     continue
