@@ -99,7 +99,7 @@ to_min() {
 # `squeue -o "%j"`). `-r` expands array elements so every running task is its own
 # row, and `%i` is already the array-qualified id the probe reports as `taskid=`.
 mine=$(squeue -u "$USER" -h -r -t RUNNING -o "%i|%N|%j" 2>/dev/null \
-       | awk -F'|' -v pat="$PATTERN" '$3 ~ pat { print $1" "$2 }')
+       | awk -F'|' -v pat="$PATTERN" '$3 ~ pat && $3 !~ /^notify_/ { print $1" "$2 }')
 [ -n "$mine" ] || { echo "no running tasks matching /$PATTERN/"; exit 0; }
 nodes=$(awk '{print $2}' <<< "$mine" | sort -u)
 # Space-delimited membership set, tested with a glob rather than a loop.

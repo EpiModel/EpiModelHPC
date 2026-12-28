@@ -234,11 +234,15 @@ doctor_step_sbatch_opts <- function(sbatch_opts) {
 #' Because each campaign removes its own marker before testing emptiness,
 #' whichever campaign finishes last always observes an empty directory. No
 #' concurrent sibling is ever left unmonitored, and there is no interleaving in
-#' which two simultaneous finishes both leave the doctor running. \code{slurmworkflow}
-#' chains steps with \code{afterany}, so the teardown runs even when an earlier
-#' step fails. Register and teardown are a matched pair: a workflow that registers
-#' but never tears down leaves a stale marker that blocks teardown for other
-#' campaigns, and a teardown with no matching doctor is a harmless no-op.
+#' which two simultaneous finishes both leave the doctor running.
+#'
+#' The teardown does not run after every failure. A \code{slurmworkflow} 0.1 step
+#' submits the next one only if it succeeds, so when a step fails (or the last
+#' task of an array step), the workflow stops there and its marker stays. Remove
+#' that marker by hand, or rerun the workflow from the failed step: a stale marker
+#' keeps the teardown of other campaigns from stopping the doctor. A teardown with
+#' no matching doctor is a harmless no-op. \code{\link{swf_notify}} reports a
+#' workflow that stopped this way.
 #'
 #' @param wf a \code{slurmworkflow} workflow summary (e.g. from
 #'   \code{slurmworkflow::create_workflow}).
