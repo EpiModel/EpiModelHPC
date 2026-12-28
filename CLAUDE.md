@@ -4,7 +4,7 @@
 EpiModelHPC is an R package that extends the core [EpiModel](https://github.com/EpiModel/EpiModel) package for running stochastic network epidemic models on high-performance computing (HPC) systems. It provides step templates for [slurmworkflow](https://github.com/EpiModel/slurmworkflow), which handles Slurm-based job scheduling, plus `swfcalib` helpers, cluster presets and HPC tooling. Scenario batching, merging of simulation output and restart pools live in EpiModel itself (>= 2.7.1). Parallelism and checkpointing come from EpiModel (`ncores`, `.checkpoint.dir` and `.checkpoint.steps` in `control.net()`).
 
 ## Package Structure
-- `R/` - 5 source files with core functionality
+- `R/` - 6 source files with core functionality
 - `man/` - roxygen2-generated documentation
 - `vignettes/` - detailed vignette on slurmworkflow integration
 - `tests/` - testthat tests
@@ -22,6 +22,7 @@ EpiModelHPC is an R package that extends the core [EpiModel](https://github.com/
 - `swf_configs_hyak()` / `swf_configs_rsph()` - cluster presets (`swf_configs_rsph()` knows the current RSPH partitions; `preemptable` no longer exists)
 - `step_tmpl_renv_restore()` - renv setup on HPC
 - `hpc_doctor_script()`, `add_doctor_register_step()`, `add_doctor_teardown_step()` - workflow monitoring helpers
+- `swf_notify()`, `hpc_notify_script()` - campaign emails, sent by `inst/hpc_notify/notify.sh` (bash 3.2 compatible, tested with a fake squeue in `tests/testthat/test-notify.R`)
 
 ## Moved to EpiModel (2.10.0)
 `netsim_scenarios()`, `merge_netsim_scenarios()`, `merge_netsim_scenarios_tibble()`, `get_scenarios_batches_infos()`, `get_scenarios_tibble_infos()`, `make_restart_pool()`, `validate_restart_pool()` and `netsim_path_wrapper()` now live in EpiModel (>= 2.7.1). Do not re-export them: they are called as `EpiModel::` (or bare, since EpiModelHPC depends on EpiModel).

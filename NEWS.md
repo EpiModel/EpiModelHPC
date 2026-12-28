@@ -1,3 +1,14 @@
+# EpiModelHPC 2.11.0
+
+## NEW FEATURES
+
+- `swf_notify()` emails when a family of workflows finishes or one stops early, with task counts, the cause, and the state of the rest. Raw `sbatch` jobs can join with `notify.sh add` (see `inst/hpc_notify/README.md`).
+
+## BUG FIXES
+
+- The deploy doctor ignores the `notify_*` jobs of `swf_notify()`.
+- `?add_doctor_teardown_step` no longer says that the teardown runs after a failed step: in `slurmworkflow` 0.1 it usually does not.
+
 # EpiModelHPC 2.10.0
 
 ## BREAKING CHANGES

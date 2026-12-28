@@ -170,8 +170,11 @@ while :; do
   # `-r` expands array elements so a collapsed pending range counts as the tasks
   # it really holds. Without it a row like 41746874_[46-63] counted as one, which
   # understated pending work about twofold on a live campaign (26 vs 43).
+  # The campaign notifier (hpc_notify) names its job after the campaign, so it can
+  # match PATTERN. It is not a task, and it outlives them: counting it would keep
+  # the doctor from ever seeing an empty queue.
   states=$(squeue -u "$USER" -h -r -t RUNNING,PENDING -o "%T|%j" 2>/dev/null \
-           | awk -F'|' -v pat="$PATTERN" '$2 ~ pat {print $1}')
+           | awk -F'|' -v pat="$PATTERN" '$2 ~ pat && $2 !~ /^notify_/ {print $1}')
   n_run=$(grep -cx RUNNING <<< "$states" || true)
   n_pend=$(grep -cx PENDING <<< "$states" || true)
   n=$((n_run + n_pend))
@@ -210,7 +213,7 @@ while :; do
       # from one held or blocked for another cause, including a task the doctor
       # itself requeued to the back of a deep queue.
       squeue -u "$USER" -h -r -t PENDING -o "%i|%j|%r" 2>/dev/null \
-        | awk -F'|' -v pat="$PATTERN" '$2 ~ pat {printf "[doctor]     pending %-16s reason=%s\n", $1, $3}' \
+        | awk -F'|' -v pat="$PATTERN" '$2 ~ pat && $2 !~ /^notify_/ {printf "[doctor]     pending %-16s reason=%s\n", $1, $3}' \
         | head -10
     else
       echo "[doctor] $(date -Is) sweep=$sweep matching_tasks=$n (0 running, ${n_pend} pending) -- nothing to probe"
