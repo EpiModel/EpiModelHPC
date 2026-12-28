@@ -1,3 +1,9 @@
+# EpiModelHPC 2.10.1
+
+## BUG FIXES
+
+- The deploy doctor's `MAIL_TO` email is sent straight to the recipient's mail server. It relied on the `mail` command, which some compute nodes lack, and was then lost without a trace; a failed send now shows in the log.
+
 # EpiModelHPC 2.10.0
 
 ## BREAKING CHANGES
